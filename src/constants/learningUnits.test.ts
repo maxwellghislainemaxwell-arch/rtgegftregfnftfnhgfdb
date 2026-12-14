@@ -6,8 +6,13 @@ import { CURATED_TESTS } from './tests.ts';
 import { BINDEGEWEBE_LEARNING_UNIT } from './connectiveTissueUnitData.ts';
 import { VASCULAR_LEARNING_UNIT } from './vascularUnitData.ts';
 import { PHYSICS_OSCILLATION_LEARNING_UNIT } from './physicsOscillationUnitData.ts';
+import { MATH_TRIGONOMETRY_LEARNING_UNIT } from './mathTrigonometryUnitData.ts';
 import { BIO_FLY_QUESTION_BANK } from '../game/gameQuestions.ts';
 import { createRandomizedVariantFromPool } from '../utils/practiceVariantGenerator.ts';
+import {
+  parseRichMathSegments,
+  renderKatexToHtml,
+} from '../utils/richMathParser.ts';
 
 describe('CURATED_TESTS and Bindegewebe Learning Unit', () => {
   it('registers both Anatomie learning units cleanly', () => {
@@ -307,17 +312,159 @@ describe('Physik Oscillations Learning Unit (physik-schwingungen-1)', () => {
   });
 });
 
-describe('Chapter-based Lernzusammenfassung across all 4 learning units', () => {
+describe('Mathe Trigonometrie Learning Unit (mathe-trigonometrie-1)', () => {
+  it('registers Trigonometrie unit with hero SVG on disk, 8 chapters, 7 labs, no audio/flashcards, and Bio-Flug questions', () => {
+    const mathTest = CURATED_TESTS.find((t) => t.id === 'mathe-trigonometrie-1');
+    assert.ok(mathTest?.unit, 'Mathe Trigonometrie Lerneinheit should be present');
+    assert.equal(mathTest.subject, 'mathematik');
+    assert.equal(mathTest.unit.unitCode, 'Lerneinheit 01 · Mathematik');
+    assert.equal(mathTest.unit.summaryKind, 'math_trigonometry');
+    assert.equal(mathTest.unit.hideMedia, true);
+    assert.equal(mathTest.unit.hideFlashcards, true);
+    assert.equal(mathTest.unit.flashcardDecks.length, 0);
+    assert.ok(mathTest.unit.heroImageUrl?.endsWith('.svg'));
+
+    const heroDiskPath = path.resolve(
+      process.cwd(),
+      'public',
+      mathTest.unit.heroImageUrl!.replace(/^\//, '')
+    );
+    assert.ok(fs.existsSync(heroDiskPath), `Missing math hero SVG on disk: ${heroDiskPath}`);
+
+    assert.equal(MATH_TRIGONOMETRY_LEARNING_UNIT.summarySections.length, 8);
+    const widgets = MATH_TRIGONOMETRY_LEARNING_UNIT.summarySections
+      .map((s) => s.visualWidget)
+      .filter(Boolean);
+    assert.equal(widgets.length, 7);
+
+    const chaptersWithWorkedExamples = MATH_TRIGONOMETRY_LEARNING_UNIT.summarySections.filter(
+      (s) => (s.workedExamples?.length ?? 0) > 0
+    );
+    assert.ok(
+      chaptersWithWorkedExamples.length >= 6,
+      `Expected >= 6 chapters with workedExamples, got ${chaptersWithWorkedExamples.length}`
+    );
+
+    const allStrings: string[] = [];
+    const collectStrings = (val: unknown) => {
+      if (typeof val === 'string') {
+        allStrings.push(val);
+      } else if (Array.isArray(val)) {
+        val.forEach(collectStrings);
+      } else if (val && typeof val === 'object') {
+        Object.values(val).forEach(collectStrings);
+      }
+    };
+    collectStrings(MATH_TRIGONOMETRY_LEARNING_UNIT.summarySections);
+    collectStrings(MATH_TRIGONOMETRY_LEARNING_UNIT.mindmapRoot);
+    collectStrings(MATH_TRIGONOMETRY_LEARNING_UNIT.practiceTests);
+
+    let renderedMathCount = 0;
+    for (const s of allStrings) {
+      assert.equal(
+        /[\u0000-\u0009\u000b-\u001f]/.test(s),
+        false,
+        `Unexpected control character in string: ${s.slice(0, 80)}`
+      );
+      for (const seg of parseRichMathSegments(s)) {
+        if (seg.type !== 'text') {
+          const html = renderKatexToHtml(seg.content, seg.type === 'block-math');
+          assert.equal(
+            html.includes('katex-error'),
+            false,
+            `KaTeX error in formula: ${seg.content}`
+          );
+          renderedMathCount++;
+        }
+      }
+    }
+    for (const sec of MATH_TRIGONOMETRY_LEARNING_UNIT.summarySections) {
+      for (const ex of sec.workedExamples ?? []) {
+        const blocks = [
+          ex.problemLatex,
+          ...ex.steps.map((st) => st.mathLatex),
+          ...(ex.steps.map((st) => st.sideNote).filter(Boolean) as string[]),
+          ...(ex.finalAnswerLatex ? [ex.finalAnswerLatex] : []),
+        ];
+        for (const latex of blocks) {
+          const html = renderKatexToHtml(latex, true);
+          assert.equal(
+            html.includes('katex-error'),
+            false,
+            `KaTeX error in workedExample ${ex.id}: ${latex}`
+          );
+          renderedMathCount++;
+        }
+      }
+    }
+    assert.ok(renderedMathCount >= 120, `Expected >= 120 KaTeX blocks, got ${renderedMathCount}`);
+
+    assert.ok((BIO_FLY_QUESTION_BANK['mathe-trigonometrie-1']?.length ?? 0) >= 15);
+  });
+
+  it('validates all 3 open-section math practice tests (Rechnungen, Theoriefragen, Beispiele) and pool isolation', () => {
+    assert.equal(MATH_TRIGONOMETRY_LEARNING_UNIT.practiceTests.length, 3);
+    for (const variant of MATH_TRIGONOMETRY_LEARNING_UNIT.practiceTests) {
+      assert.equal(variant.mode, 'open_sections');
+      assert.equal(variant.singleChoice.length, 0);
+      assert.equal(variant.multipleAnswer.length, 0);
+      assert.equal(variant.diagramTasks.length, 0);
+      assert.equal(variant.openQuestions.length, 14);
+
+      const rechnungen = variant.openQuestions.filter((q) => q.section === 'rechnungen');
+      const theorie = variant.openQuestions.filter((q) => q.section === 'theorie');
+      const beispiele = variant.openQuestions.filter((q) => q.section === 'beispiele');
+      assert.equal(rechnungen.length, 5);
+      assert.equal(theorie.length, 5);
+      assert.equal(beispiele.length, 4);
+
+      for (const q of variant.openQuestions) {
+        assert.ok(q.sampleAnswer.trim().length > 20, `Missing sampleAnswer on ${q.id}`);
+        assert.ok(q.keywords.length >= 2, `Expected keywords on ${q.id}`);
+        assert.ok(q.maxPoints >= 2, `Expected maxPoints >= 2 on ${q.id}`);
+      }
+    }
+
+    const mixed = createRandomizedVariantFromPool(
+      MATH_TRIGONOMETRY_LEARNING_UNIT.practiceTests,
+      2,
+      () => 0.42
+    );
+    assert.equal(mixed.mode, 'open_sections');
+    assert.equal(mixed.singleChoice.length, 0);
+    assert.equal(mixed.multipleAnswer.length, 0);
+    assert.equal(mixed.diagramTasks.length, 0);
+    assert.equal(mixed.openQuestions.length, 14);
+    assert.equal(
+      mixed.openQuestions.filter((q) => q.section === 'rechnungen').length,
+      5
+    );
+    assert.equal(
+      mixed.openQuestions.filter((q) => q.section === 'theorie').length,
+      5
+    );
+    assert.equal(
+      mixed.openQuestions.filter((q) => q.section === 'beispiele').length,
+      4
+    );
+    assert.ok(mixed.openQuestions.every((q) => q.id.startsWith('mt-')));
+  });
+});
+
+describe('Chapter-based Lernzusammenfassung across all 5 learning units', () => {
   it('orders all chapters sequentially, attaches chapter images or interactive widgets, and omits Folie/PowerPoint clutter', () => {
     const units = CURATED_TESTS.map((t) => t.unit).filter(
       (u): u is NonNullable<typeof u> => Boolean(u)
     );
-    assert.equal(units.length, 4);
+    assert.equal(units.length, 5);
 
     const forbiddenPattern = /\b(folie|folien|powerpoint)\b/i;
 
     for (const unit of units) {
-      if (unit.summaryKind === 'physics_oscillations') {
+      const isInteractiveOnlyUnit =
+        unit.summaryKind === 'physics_oscillations' ||
+        unit.summaryKind === 'math_trigonometry';
+      if (isInteractiveOnlyUnit) {
         assert.ok(unit.summaryBadge && !forbiddenPattern.test(unit.summaryBadge));
         assert.ok(!forbiddenPattern.test(unit.summaryIntro));
         assert.ok(!forbiddenPattern.test(unit.sourceNote));
@@ -331,7 +478,7 @@ describe('Chapter-based Lernzusammenfassung across all 4 learning units', () => 
           expectedNum,
           `${unit.unitCode}: expected chapter ${expectedNum}, got ${sec.number}`
         );
-        if (unit.summaryKind === 'physics_oscillations') {
+        if (isInteractiveOnlyUnit) {
           assert.ok(!forbiddenPattern.test(sec.title), `Unexpected slide word in title: ${sec.title}`);
           assert.ok(!forbiddenPattern.test(sec.lead), `Unexpected slide word in lead: ${sec.lead}`);
           if (sec.examTip) {
@@ -343,7 +490,7 @@ describe('Chapter-based Lernzusammenfassung across all 4 learning units', () => 
           });
         }
 
-        if (unit.summaryKind === 'physics_oscillations') {
+        if (isInteractiveOnlyUnit) {
           const hasImages = Boolean(sec.images && sec.images.length > 0);
           const hasWidget = Boolean(sec.visualWidget);
           assert.ok(
@@ -353,11 +500,16 @@ describe('Chapter-based Lernzusammenfassung across all 4 learning units', () => 
         }
         if (sec.images) {
           for (const img of sec.images) {
-            if (unit.summaryKind === 'physics_oscillations') {
+            if (isInteractiveOnlyUnit) {
               assert.ok(!forbiddenPattern.test(img.caption), `Unexpected slide word in caption: ${img.caption}`);
             }
-            const diskPath = path.resolve(process.cwd(), img.url.replace(/^\//, ''));
-            assert.ok(fs.existsSync(diskPath), `Missing chapter illustration on disk: ${diskPath}`);
+            const relUrl = img.url.replace(/^\//, '');
+            const rootCandidate = path.resolve(process.cwd(), relUrl);
+            const publicCandidate = path.resolve(process.cwd(), 'public', relUrl);
+            assert.ok(
+              fs.existsSync(rootCandidate) || fs.existsSync(publicCandidate),
+              `Missing chapter illustration on disk: ${rootCandidate} or ${publicCandidate}`
+            );
           }
         }
       });

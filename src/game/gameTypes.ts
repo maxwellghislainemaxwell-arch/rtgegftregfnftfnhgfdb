@@ -126,6 +126,8 @@ export function extractPlayableUnits(tests: TestItem[]): PlayableUnitOption[] {
             ? 'Gefäßsystem'
             : t.id === 'physik-schwingungen-1'
             ? 'Schwingungen'
+            : t.id === 'mathe-trigonometrie-1'
+            ? 'Trigonometrie'
             : t.title.slice(0, 18),
         questionCount: count,
       };

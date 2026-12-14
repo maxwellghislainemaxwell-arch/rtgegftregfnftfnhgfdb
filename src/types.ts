@@ -72,7 +72,8 @@ export type GameLeaderboardCategoryId =
   | 'anatomie-knochen-1'
   | 'anatomie-bindegewebe-2'
   | 'anatomie-gefaesssystem-3'
-  | 'physik-schwingungen-1';
+  | 'physik-schwingungen-1'
+  | 'mathe-trigonometrie-1';
 
 export interface GameLeaderboardEntry extends AvatarConfig {
   id: string;
@@ -220,7 +221,30 @@ export type SummaryVisualWidget =
   | 'phys_thread_pendulum_lab'
   | 'phys_spring_thread_labs'
   | 'phys_wave_lab'
-  | 'phys_formulas_and_quiz';
+  | 'phys_formulas_and_quiz'
+  | 'trig_unit_circle_lab'
+  | 'trig_graphs_lab'
+  | 'trig_wave_params_lab'
+  | 'trig_arcus_lab'
+  | 'trig_identity_explorer'
+  | 'trig_equation_solver_lab'
+  | 'trig_formulas_and_quiz';
+
+export interface WorkedExampleStep {
+  explanation?: string;
+  mathLatex: string;
+  sideNote?: string;
+}
+
+export interface WorkedExampleBlock {
+  id: string;
+  label: string;
+  title: string;
+  problemLatex: string;
+  idea?: string;
+  steps: WorkedExampleStep[];
+  finalAnswerLatex?: string;
+}
 
 export interface SummarySection {
   id: string;
@@ -233,6 +257,7 @@ export interface SummarySection {
     term: string;
     detail: string;
   }[];
+  workedExamples?: WorkedExampleBlock[];
   examTip?: string;
 }
 
@@ -349,7 +374,7 @@ export interface PracticeAttemptRecord {
 
 export interface LearningUnitContent {
   unitCode: string;
-  summaryKind?: 'bone' | 'connective_tissue' | 'vascular' | 'physics_oscillations';
+  summaryKind?: 'bone' | 'connective_tissue' | 'vascular' | 'physics_oscillations' | 'math_trigonometry';
   summaryTitle?: string;
   summaryBadge?: string;
   heroImageUrl?: string;

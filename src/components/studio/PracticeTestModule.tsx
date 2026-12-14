@@ -8,11 +8,18 @@ import {
   Eye,
   GripVertical,
   HelpCircle,
+  Keyboard,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
   XCircle,
 } from 'lucide-react';
+import {
+  deleteAtSelection,
+  insertTokenAtSelection,
+  normalizeOpenAnswerText,
+  resolveFormulaKeyboardPreset,
+} from '../../utils/formulaKeyboard';
 import { createRandomizedVariantFromPool } from '../../utils/practiceVariantGenerator';
 import { notifyProgressUpdated } from '../../utils/progressSync';
 import type {
@@ -23,6 +30,8 @@ import type {
 } from '../../types';
 import { MascotAvatar } from '../MascotAvatar';
 import { BoneDiagramCanvas } from './BoneDiagrams';
+import { FormulaKeyboardBar } from './FormulaKeyboardBar';
+import { RichMathText } from './MathDisplay';
 
 interface PracticeTestModuleProps {
   variants: PracticeTestVariant[];
@@ -69,18 +78,11 @@ function isVariantOpenSectionsOnly(variant: PracticeTestVariant | undefined): bo
 }
 
 function normalizeText(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/ä/g, 'ae')
-    .replace(/ö/g, 'oe')
-    .replace(/ü/g, 'ue')
-    .replace(/ß/g, 'ss')
-    .replace(/²/g, '2')
-    .replace(/[^a-z0-9+\-\s]/g, ' ');
+  return normalizeOpenAnswerText(input);
 }
 
 function normalizePattern(pattern: string): string {
-  return normalizeText(pattern).trim();
+  return normalizeOpenAnswerText(pattern);
 }
 
 function evaluateOpenQuestion(question: OpenQuestion, rawAnswer: string) {
@@ -274,6 +276,11 @@ export function PracticeTestModule({
 
   const stageTopRef = useRef<HTMLDivElement | null>(null);
   const stepTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+  const selectionByQId = useRef<Record<string, { start: number; end: number }>>({});
+
+  const formulaKeyboardPreset = resolveFormulaKeyboardPreset(unitId);
+  const [activeKeyboardQId, setActiveKeyboardQId] = useState<string | null>(null);
 
   const [singleAnswers, setSingleAnswers] = useState<Record<string, number>>({});
   const [multiAnswers, setMultiAnswers] = useState<Record<string, number[]>>({});
@@ -344,6 +351,7 @@ export function PracticeTestModule({
     setOpenAnswers({});
     setOpenChecked({});
     setOpenManualOverrides({});
+    setActiveKeyboardQId(null);
     setDiagramAnswers({});
     setActivePinByTask({});
     setHintVisibleByTask({});
@@ -362,6 +370,7 @@ export function PracticeTestModule({
     setOpenAnswers({});
     setOpenChecked({});
     setOpenManualOverrides({});
+    setActiveKeyboardQId(null);
     setDiagramAnswers({});
     setActivePinByTask({});
     setHintVisibleByTask({});
@@ -1067,14 +1076,17 @@ export function PracticeTestModule({
         step === 'rechnungen' ||
         step === 'theorie' ||
         step === 'beispiele') && (() => {
+        const isMathUnit = Boolean(unitId?.startsWith('mathe-'));
         const sectionConfig =
           step === 'rechnungen'
             ? {
                 title: `Sektion 1 · Rechnungen (${rechnungenQuestions.length} Aufgaben)`,
-                description:
-                  'Schreibe Formelansatz, Einheitenumrechnung (m, kg, s, RAD-Modus) und Zwischenschritte frei auf. Klicke danach auf „Antwort prüfen & Rechenweg zeigen“.',
-                placeholder:
-                  'Formel aufschreiben, Zahlen in SI-Einheiten einsetzen und Ergebnis mit Einheit notieren...',
+                description: isMathUnit
+                  ? 'Schreibe deinen Ansatz, Umformungen (Bogenmaß π / Grad °) und alle Lösungen im Grundbereich auf. Nutze bei Bedarf die Trigonometrie-Tastatur direkt unter dem Eingabefeld.'
+                  : 'Schreibe Formelansatz, Einheitenumrechnung (m, kg, s, RAD-Modus) und Zwischenschritte frei auf. Nutze die Formel- & Einheiten-Tastatur direkt unter dem Eingabefeld.',
+                placeholder: isMathUnit
+                  ? 'Formelansatz, Symmetrie-Schritt (z. B. x₂ = π − x₁) und Ergebnisse notieren...'
+                  : 'Formel aufschreiben, Zahlen in SI-Einheiten einsetzen und Ergebnis mit Einheit notieren...',
                 checkBtnLabel: 'Antwort prüfen & Rechenweg zeigen',
                 solutionHeading: 'Rechenweg & Musterlösung:',
                 questions: rechnungenQuestions,
@@ -1082,21 +1094,25 @@ export function PracticeTestModule({
             : step === 'theorie'
             ? {
                 title: `Sektion 2 · Theoriefragen (${theorieQuestions.length} Aufgaben)`,
-                description:
-                  'Erkläre physikalische Begriffe, Zusammenhänge und Herleitungen frei in eigenen Worten. Der Kriterien-Abgleich prüft deine Schlüsselbegriffe und zeigt die Musterlösung.',
-                placeholder:
-                  'Erkläre den physikalischen Zusammenhang präzise mit Fachbegriffen...',
+                description: isMathUnit
+                  ? 'Erkläre mathematische Begriffe, Definitions-/Wertebereiche und Symmetriegesetze frei in eigenen Worten. Der Kriterien-Abgleich prüft deine Fachbegriffe und zeigt die Musterlösung.'
+                  : 'Erkläre physikalische Begriffe, Zusammenhänge und Herleitungen frei in eigenen Worten. Der Kriterien-Abgleich prüft deine Schlüsselbegriffe und zeigt die Musterlösung.',
+                placeholder: isMathUnit
+                  ? 'Erkläre den mathematischen Zusammenhang präzise mit Fachbegriffen...'
+                  : 'Erkläre den physikalischen Zusammenhang präzise mit Fachbegriffen...',
                 checkBtnLabel: 'Antwort automatisch prüfen & Musterlösung zeigen',
                 solutionHeading: 'Musterlösung zum Abgleich:',
                 questions: theorieQuestions,
               }
             : step === 'beispiele'
             ? {
-                title: `Sektion 3 · Praxis- & Alltagsbeispiele (${beispieleQuestions.length} Aufgaben)`,
-                description:
-                  'Wende Schwingungs- und Wellengesetze auf konkrete Alltags- und Technikbeispiele an (Stoßdämpfer, Schaukel, Pendeluhr, Gitarrensaite, Seilwelle, Brücke).',
-                placeholder:
-                  'Ordne das Beispiel physikalisch ein und begründe Ursache und Wirkung...',
+                title: `Sektion 3 · Rechen- & Praxisbeispiele (${beispieleQuestions.length} Aufgaben)`,
+                description: isMathUnit
+                  ? 'Wende Summensätze, Termumformungen und allgemeine Sinusfunktionen Schritt für Schritt auf konkrete Rechenbeispiele und Anwendungsaufgaben an.'
+                  : 'Wende Schwingungs- und Wellengesetze auf konkrete Alltags- und Technikbeispiele an (Stoßdämpfer, Schaukel, Pendeluhr, Gitarrensaite, Seilwelle, Brücke).',
+                placeholder: isMathUnit
+                  ? 'Zerlege den Winkel oder stelle den Term Schritt für Schritt um...'
+                  : 'Ordne das Beispiel physikalisch ein und begründe Ursache und Wirkung...',
                 checkBtnLabel: 'Antwort prüfen & Musterlösung zeigen',
                 solutionHeading: 'Musterlösung zum Abgleich:',
                 questions: beispieleQuestions,
@@ -1111,6 +1127,65 @@ export function PracticeTestModule({
                 solutionHeading: 'Musterlösung zum Abgleich:',
                 questions: activeVariant.openQuestions,
               };
+
+        const syncCursorRef = (qId: string, el: HTMLTextAreaElement) => {
+          selectionByQId.current[qId] = {
+            start: el.selectionStart ?? el.value.length,
+            end: el.selectionEnd ?? el.value.length,
+          };
+        };
+
+        const applyInsertToQuestion = (
+          qId: string,
+          token: string,
+          cursorOffset = 0
+        ) => {
+          const current = openAnswers[qId] || '';
+          const el = textareaRefs.current[qId];
+          const sel = selectionByQId.current[qId] ?? {
+            start: el?.selectionStart ?? current.length,
+            end: el?.selectionEnd ?? current.length,
+          };
+          const { nextText, nextCursor } = insertTokenAtSelection(
+            current,
+            sel.start,
+            sel.end,
+            token,
+            cursorOffset
+          );
+          setOpenAnswers((prev) => ({ ...prev, [qId]: nextText }));
+          selectionByQId.current[qId] = { start: nextCursor, end: nextCursor };
+          requestAnimationFrame(() => {
+            const target = textareaRefs.current[qId];
+            if (target) {
+              target.focus();
+              target.setSelectionRange(nextCursor, nextCursor);
+            }
+          });
+        };
+
+        const applyBackspaceToQuestion = (qId: string) => {
+          const current = openAnswers[qId] || '';
+          const el = textareaRefs.current[qId];
+          const sel = selectionByQId.current[qId] ?? {
+            start: el?.selectionStart ?? current.length,
+            end: el?.selectionEnd ?? current.length,
+          };
+          const { nextText, nextCursor } = deleteAtSelection(
+            current,
+            sel.start,
+            sel.end
+          );
+          setOpenAnswers((prev) => ({ ...prev, [qId]: nextText }));
+          selectionByQId.current[qId] = { start: nextCursor, end: nextCursor };
+          requestAnimationFrame(() => {
+            const target = textareaRefs.current[qId];
+            if (target) {
+              target.focus();
+              target.setSelectionRange(nextCursor, nextCursor);
+            }
+          });
+        };
 
         return (
           <div className="space-y-4">
@@ -1127,6 +1202,8 @@ export function PracticeTestModule({
               const answer = openAnswers[q.id] || '';
               const evalRes = evaluateOpenQuestion(q, answer);
               const isChecked = Boolean(openChecked[q.id]);
+              const isKeyboardOpen =
+                Boolean(formulaKeyboardPreset) && activeKeyboardQId === q.id;
               const effective =
                 openManualOverrides[q.id] !== undefined
                   ? openManualOverrides[q.id]
@@ -1142,7 +1219,7 @@ export function PracticeTestModule({
                       <span className="font-mono text-[#0d9488] mr-2">
                         {String(idx + 1).padStart(2, '0')}.
                       </span>
-                      {q.prompt}
+                      <RichMathText text={q.prompt} />
                     </h5>
                     <span className="font-mono text-xs text-slate-500 shrink-0 tabular-nums">
                       max. {q.maxPoints} Pkt.
@@ -1150,37 +1227,95 @@ export function PracticeTestModule({
                   </div>
 
                   <textarea
+                    ref={(el) => {
+                      textareaRefs.current[q.id] = el;
+                    }}
                     rows={4}
                     value={answer}
-                    onChange={(e) =>
+                    onFocus={(e) => {
+                      syncCursorRef(q.id, e.currentTarget);
+                      if (formulaKeyboardPreset) {
+                        setActiveKeyboardQId(q.id);
+                      }
+                    }}
+                    onClick={(e) => syncCursorRef(q.id, e.currentTarget)}
+                    onKeyUp={(e) => syncCursorRef(q.id, e.currentTarget)}
+                    onSelect={(e) => syncCursorRef(q.id, e.currentTarget)}
+                    onChange={(e) => {
+                      syncCursorRef(q.id, e.currentTarget);
                       setOpenAnswers((prev) => ({
                         ...prev,
                         [q.id]: e.target.value,
-                      }))
-                    }
+                      }));
+                    }}
                     placeholder={sectionConfig.placeholder}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#0d9488] focus:outline-none p-3.5 text-sm text-slate-800 leading-relaxed"
                   />
 
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() =>
-                        setOpenChecked((prev) => ({
-                          ...prev,
-                          [q.id]: !isChecked,
-                        }))
+                  {isKeyboardOpen && formulaKeyboardPreset && (
+                    <FormulaKeyboardBar
+                      preset={formulaKeyboardPreset}
+                      questionNumberLabel={`Aufgabe ${String(idx + 1).padStart(2, '0')}`}
+                      onInsert={(token, offset) =>
+                        applyInsertToQuestion(q.id, token, offset)
                       }
-                      className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0b2545] cursor-pointer"
-                    >
-                      <Eye className="w-4 h-4 text-[#0d9488]" />
-                      <span>
-                        {isChecked
-                          ? 'Korrektur ausblenden'
-                          : sectionConfig.checkBtnLabel}
-                      </span>
-                    </motion.button>
+                      onBackspace={() => applyBackspaceToQuestion(q.id)}
+                      onClose={() => setActiveKeyboardQId(null)}
+                    />
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() =>
+                          setOpenChecked((prev) => ({
+                            ...prev,
+                            [q.id]: !isChecked,
+                          }))
+                        }
+                        className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0b2545] cursor-pointer"
+                      >
+                        <Eye className="w-4 h-4 text-[#0d9488]" />
+                        <span>
+                          {isChecked
+                            ? 'Korrektur ausblenden'
+                            : sectionConfig.checkBtnLabel}
+                        </span>
+                      </motion.button>
+
+                      {formulaKeyboardPreset && (
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => {
+                            if (isKeyboardOpen) {
+                              setActiveKeyboardQId(null);
+                            } else {
+                              setActiveKeyboardQId(q.id);
+                              requestAnimationFrame(() => {
+                                textareaRefs.current[q.id]?.focus();
+                              });
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                            isKeyboardOpen
+                              ? 'bg-[#0b2545] text-white border-[#0b2545]'
+                              : 'bg-emerald-50/70 border-[#0d9488]/40 text-[#0f766e] hover:bg-emerald-50'
+                          }`}
+                        >
+                          <Keyboard className="w-4 h-4" />
+                          <span>
+                            {isKeyboardOpen
+                              ? 'Formel-Tastatur ausblenden'
+                              : formulaKeyboardPreset === 'physics'
+                              ? 'Formel- & Einheiten-Tastatur'
+                              : 'Formel-Tastatur'}
+                          </span>
+                        </motion.button>
+                      )}
+                    </div>
 
                     {isChecked && (
                       <span className="font-mono text-xs font-bold text-[#0b2545] tabular-nums">
@@ -1221,7 +1356,9 @@ export function PracticeTestModule({
                                   ) : (
                                     <XCircle className="w-4 h-4 text-slate-400 shrink-0" />
                                   )}
-                                  <span className="flex-1">{kw.label}</span>
+                                  <span className="flex-1">
+                                    <RichMathText text={kw.label} />
+                                  </span>
                                   <span className="font-mono tabular-nums">
                                     +{kw.points}
                                   </span>
@@ -1235,9 +1372,9 @@ export function PracticeTestModule({
                           <div className="text-xs font-bold text-[#0d9488] mb-1">
                             {sectionConfig.solutionHeading}
                           </div>
-                          <p className="text-sm text-slate-800 leading-relaxed">
-                            {q.sampleAnswer}
-                          </p>
+                          <div className="text-sm text-slate-800 leading-relaxed">
+                            <RichMathText text={q.sampleAnswer} />
+                          </div>
                         </div>
 
                         {/* Transparent Self-Correction Fine-Tuning */}

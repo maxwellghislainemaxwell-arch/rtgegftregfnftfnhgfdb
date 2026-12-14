@@ -52,6 +52,8 @@ function buildStudioSteps(
       ? 'Kreislauf, Arterie vs. Vene, Windkessel, Muskelpumpe, 3 Kapillartypen & Vasa vasorum'
       : unit.summaryKind === 'physics_oscillations'
       ? 'Grundgrößen, Sinuskurve, Feder-/Fadenpendel, Seilwelle & interaktive Labore'
+      : unit.summaryKind === 'math_trigonometry'
+      ? 'Einheitskreis, Graphen, Arcusfunktionen, Summensätze, Gleichungen & interaktive Labore'
       : 'Visuelle Anatomie, B-K-B/K-S-M-S-K & alle 5 Knochentypen';
 
   const hasSlidesOrMedia =

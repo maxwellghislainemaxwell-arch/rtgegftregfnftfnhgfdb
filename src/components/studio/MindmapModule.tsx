@@ -27,6 +27,7 @@ import {
   computePinchTransform,
   zoomAtFocalPoint,
 } from '../../utils/mindmapViewport';
+import { RichMathText } from './MathDisplay';
 
 interface MindmapModuleProps {
   root: MindmapNode;
@@ -1198,7 +1199,7 @@ export function MindmapModule({
                   {selectedMatch.node.title}
                 </h4>
                 <p className="text-xs sm:text-sm text-slate-700 leading-relaxed max-w-4xl">
-                  {selectedMatch.node.summary}
+                  <RichMathText text={selectedMatch.node.summary} />
                 </p>
               </div>
 
@@ -1353,7 +1354,7 @@ function OutlineBranchNode({
               isSelected ? 'opacity-95' : 'opacity-80'
             }`}
           >
-            {node.summary}
+            <RichMathText text={node.summary} />
           </div>
         </button>
 

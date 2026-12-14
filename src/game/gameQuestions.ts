@@ -13,6 +13,7 @@ export const GAME_UNIT_LABELS: Record<string, string> = {
   'anatomie-bindegewebe-2': 'Anatomie · Bindegewebe',
   'anatomie-gefaesssystem-3': 'Anatomie · Gefäßsystem',
   'physik-schwingungen-1': 'Physik · Schwingungen',
+  'mathe-trigonometrie-1': 'Mathe · Trigonometrie',
 };
 
 /**
@@ -1938,6 +1939,156 @@ export const BIO_FLY_QUESTION_BANK: Record<string, readonly CuratedGameQuestionS
       correctIndex: 0,
       explanation:
         'Stimmen äußere periodische Kräfte (Windwirbel oder Marschtakt) mit einer Eigenfrequenz der Brücke überein, droht Resonanzkatastrophe.',
+    },
+  ],
+  'mathe-trigonometrie-1': [
+    {
+      id: 'bf-trig-01',
+      prompt: 'Welche Koordinaten besitzt ein Punkt P auf dem Einheitskreis (r = 1) zum Drehwinkel α?',
+      options: [
+        'P(cos(α) | sin(α))',
+        'P(sin(α) | cos(α))',
+        'P(tan(α) | 1)',
+        'P(cos²(α) | sin²(α))',
+      ],
+      correctIndex: 0,
+      explanation:
+        'Am Einheitskreis gibt die waagerechte x-Koordinate immer cos(α) und die senkrechte y-Koordinate immer sin(α) an.',
+    },
+    {
+      id: 'bf-trig-02',
+      prompt: 'Welcher Bogenmaß-Wert entspricht genau einem Winkel von 120°?',
+      options: ['2π/3', 'π/3', '3π/4', '5π/6'],
+      correctIndex: 0,
+      explanation:
+        'Die Umrechnung lautet 120° · π / 180° = (2/3)·π = 2π/3.',
+    },
+    {
+      id: 'bf-trig-03',
+      prompt: 'Wie groß ist der exakte Wert von cos(225°) im 3. Quadranten?',
+      options: ['−√2 / 2', '+√2 / 2', '−1 / 2', '−√3 / 2'],
+      correctIndex: 0,
+      explanation:
+        '225° = 5π/4 liegt im 3. Quadranten (x und y negativ); mit Referenzwinkel 45° ergibt sich cos(225°) = −√2/2.',
+    },
+    {
+      id: 'bf-trig-04',
+      prompt: 'Welche Periode und welchen Wertebereich besitzt die Funktion y = tan(x)?',
+      options: [
+        'Periode p = π und Wertebereich W_f = ℝ',
+        'Periode p = 2π und Wertebereich W_f = [−1; 1]',
+        'Periode p = π/2 und Wertebereich W_f = [0; ∞[',
+        'Periode p = 2π und Wertebereich W_f = ℝ',
+      ],
+      correctIndex: 0,
+      explanation:
+        'Der Tangens wiederholt sich bereits nach p = π und nimmt nahe seiner Polstellen alle reellen Werte an (W_f = ℝ).',
+    },
+    {
+      id: 'bf-trig-05',
+      prompt: 'An welchen Stellen hat y = tan(x) Definitionslücken (senkrechte Asymptoten)?',
+      options: [
+        'x = (2k + 1) · π/2 (alle ungeraden Vielfachen von π/2, wo cos(x) = 0)',
+        'x = k · π (alle Vielfachen von π, wo sin(x) = 0)',
+        'x = k · 2π (nur bei ganzen Kreisumdrehungen)',
+        'Der Tangens besitzt keinerlei Definitionslücken',
+      ],
+      correctIndex: 0,
+      explanation:
+        'Da tan(x) = sin(x)/cos(x) gilt, sind genau die Nullstellen von cos(x) verboten: ±π/2, ±3π/2, ...',
+    },
+    {
+      id: 'bf-trig-06',
+      prompt: 'Wie lautet die Periode p der allgemeinen Sinusfunktion y = 3 · sin(4x − π) + 2?',
+      options: ['p = π/2', 'p = 2π', 'p = 4π', 'p = π'],
+      correctIndex: 0,
+      explanation:
+        'Mit b = 4 ergibt sich die Periodendauer aus p = 2π / b = 2π / 4 = π/2.',
+    },
+    {
+      id: 'bf-trig-07',
+      prompt: 'Wo liegt die Start-Nullstelle x₀ = −c/b von y = 2 · sin(3x − π/2)?',
+      options: ['x₀ = +π/6', 'x₀ = −π/2', 'x₀ = +π/2', 'x₀ = −π/6'],
+      correctIndex: 0,
+      explanation:
+        'Aus 3x − π/2 = 0 folgt x₀ = −(−π/2)/3 = +π/6 nach rechts verschoben.',
+    },
+    {
+      id: 'bf-trig-08',
+      prompt: 'Welcher exakte Wert gehört zu arcsin(−0,5) im Bogenmaß?',
+      options: ['−π/6', '7π/6', '−π/3', '2π/3'],
+      correctIndex: 0,
+      explanation:
+        'Der Wertebereich von arcsin(x) ist [−π/2; π/2], daher gilt arcsin(−0,5) = −π/6 (−30°).',
+    },
+    {
+      id: 'bf-trig-09',
+      prompt: 'Welchen Wertebereich hat die Arcuskosinus-Funktion y = arccos(x)?',
+      options: ['W_f = [0; π]', 'W_f = [−π/2; π/2]', 'W_f = ]−π/2; π/2[', 'W_f = [−1; 1]'],
+      correctIndex: 0,
+      explanation:
+        'Der Kosinus fällt auf [0; π] streng monoton von +1 auf −1, daher ist W_arccos = [0; π].',
+    },
+    {
+      id: 'bf-trig-10',
+      prompt: 'Wie lautet der exakte Wert von arccos(−0,5)?',
+      options: ['2π/3 (120°)', '−π/3 (−60°)', 'π/3 (60°)', '5π/6 (150°)'],
+      correctIndex: 0,
+      explanation:
+        'Da arccos Werte in [0; π] liefert, liegt cos(α) = −0,5 im 2. Quadranten bei 120° = 2π/3.',
+    },
+    {
+      id: 'bf-trig-11',
+      prompt: 'Im 1. Quadranten gilt sin(α) = 0,6. Wie groß ist dann cos(α)?',
+      options: ['cos(α) = 0,8', 'cos(α) = 0,4', 'cos(α) = 0,64', 'cos(α) = 0,6'],
+      correctIndex: 0,
+      explanation:
+        'Aus sin²(α) + cos²(α) = 1 folgt cos(α) = √(1 − 0,36) = √0,64 = 0,8.',
+    },
+    {
+      id: 'bf-trig-12',
+      prompt: 'Wie lautet der 1. Summensatz für cos(α + β) richtig?',
+      options: [
+        'cos(α)·cos(β) − sin(α)·sin(β)',
+        'cos(α)·cos(β) + sin(α)·sin(β)',
+        'sin(α)·cos(β) + cos(α)·sin(β)',
+        'cos(α) + cos(β)',
+      ],
+      correctIndex: 0,
+      explanation:
+        'Eselsbrücke „Co-Co-Si-Si, Vorzeichen kippt!“: Aus + zwischen den Winkeln wird − zwischen den Termen.',
+    },
+    {
+      id: 'bf-trig-13',
+      prompt: 'Wozu lässt sich der Ausdruck (sin(α) + cos(α))² exakt vereinfachen?',
+      options: ['1 + sin(2α)', '1 + cos(2α)', '1', '2 · sin(α) · cos(α)'],
+      correctIndex: 0,
+      explanation:
+        'Ausmultiplizieren gibt sin²(α) + cos²(α) + 2·sin(α)·cos(α) = 1 + sin(2α).',
+    },
+    {
+      id: 'bf-trig-14',
+      prompt: 'Wie viele Lösungen hat die Gleichung sin(2x) = 0,3 im Intervall [0; 360°[?',
+      options: ['4 Lösungen', '2 Lösungen', '1 Lösung', '0 Lösungen'],
+      correctIndex: 0,
+      explanation:
+        'In [0; 360°[ hat sin(u) = 0,3 zwei Lösungen pro Periode; durch den Faktor 2 verdoppelt sich die Anzahl auf 4 Lösungen.',
+    },
+    {
+      id: 'bf-trig-15',
+      prompt: 'Welche Lösungsmenge hat die Gleichung sin(2x) = 3?',
+      options: ['Leere Menge L = {}', 'L = {0; π}', 'L = {π/2}', 'Unendlich viele Lösungen'],
+      correctIndex: 0,
+      explanation:
+        'Die Sinusfunktion liegt stets zwischen −1 und +1 und kann niemals den Wert 3 annehmen.',
+    },
+    {
+      id: 'bf-trig-16',
+      prompt: 'Beim Riesenrad „High Roller“ gilt h(t) = 260·sin((π/900)·t − π/2) + 290 (t in s, h in ft). Wie lange dauert eine volle Umdrehung?',
+      options: ['1800 s (30 Minuten)', '900 s (15 Minuten)', '260 s', '580 s'],
+      correctIndex: 0,
+      explanation:
+        'Mit b = π/900 folgt die Periodendauer T = 2π / (π/900) = 1800 s = 30 Minuten.',
     },
   ],
 };

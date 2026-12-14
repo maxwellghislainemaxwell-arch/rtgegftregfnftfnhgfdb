@@ -3,6 +3,7 @@ import { BONE_LEARNING_UNIT } from './boneUnitData';
 import { BINDEGEWEBE_LEARNING_UNIT } from './connectiveTissueUnitData';
 import { VASCULAR_LEARNING_UNIT } from './vascularUnitData';
 import { PHYSICS_OSCILLATION_LEARNING_UNIT } from './physicsOscillationUnitData';
+import { MATH_TRIGONOMETRY_LEARNING_UNIT } from './mathTrigonometryUnitData';
 import { ENGLISH_BAR_CHARTS_TEST } from './englishBarChartsUnitData';
 
 /**
@@ -60,6 +61,19 @@ export const CURATED_TESTS: TestItem[] = [
     visibility: 'class',
     authorUid: 'curated',
     unit: PHYSICS_OSCILLATION_LEARNING_UNIT,
+  },
+  {
+    id: 'mathe-trigonometrie-1',
+    title: 'Trigonometrie – Teil 1: Einheitskreis, Summensätze & Gleichungen',
+    subject: 'mathematik',
+    date: 'Lerneinheit 1',
+    desc: 'Ausführliche Theorie-Erklärung, durchgerechnete Buchbeispiele (5.32–5.102), 7 interaktive Trigonometrie-Labore, Mindmap sowie Rechen-Probetests samt Mathe-Formel-Tastatur.',
+    summary: MATH_TRIGONOMETRY_LEARNING_UNIT.summaryIntro,
+    tasks: 'Rechen- und Theorie-Probetests in drei Sektionen (1. Rechnungen, 2. Theoriefragen, 3. Beispiele) mit Trigonometrie-Formel-Tastatur & Musterlösungen.',
+    mindmap: 'Interaktive Mindmap zu Einheitskreis, Arcusfunktionen, Summensätzen & Gleichungen.',
+    visibility: 'class',
+    authorUid: 'curated',
+    unit: MATH_TRIGONOMETRY_LEARNING_UNIT,
   },
   ENGLISH_BAR_CHARTS_TEST,
 ];

@@ -244,6 +244,8 @@ export function TestsView({
                     ? 'Gefäßsystem spielen'
                     : u.id === 'physik-schwingungen-1'
                     ? 'Physik spielen'
+                    : u.id === 'mathe-trigonometrie-1'
+                    ? 'Trigonometrie spielen'
                     : u.title}
                 </span>
               </button>

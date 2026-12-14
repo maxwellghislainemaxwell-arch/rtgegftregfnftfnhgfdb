@@ -12,12 +12,22 @@ import {
   SpringPendulumLab,
   ThreadPendulumLab,
 } from './PhysicsOscillationLabs';
+import {
+  TrigArcusLab,
+  TrigEquationSolverLab,
+  TrigFormulaAndSelfTestWidget,
+  TrigGraphsLab,
+  TrigIdentityExplorer,
+  TrigUnitCircleLab,
+  TrigWaveParamsLab,
+} from './TrigonometryLabs';
+import { RichMathText, WorkedExampleCard } from './MathDisplay';
 
 interface SummaryModuleProps {
   intro: string;
   sections: SummarySection[];
   sourceNote: string;
-  summaryKind?: 'bone' | 'connective_tissue' | 'vascular' | 'physics_oscillations';
+  summaryKind?: 'bone' | 'connective_tissue' | 'vascular' | 'physics_oscillations' | 'math_trigonometry';
   summaryTitle?: string;
   summaryBadge?: string;
   heroImageUrl?: string;
@@ -644,6 +654,27 @@ function ChapterVisualWidget({ widget }: { widget: SummaryVisualWidget }) {
 
     case 'phys_formulas_and_quiz':
       return <PhysicsFormulaAndSelfTestWidget />;
+
+    case 'trig_unit_circle_lab':
+      return <TrigUnitCircleLab />;
+
+    case 'trig_graphs_lab':
+      return <TrigGraphsLab />;
+
+    case 'trig_wave_params_lab':
+      return <TrigWaveParamsLab />;
+
+    case 'trig_arcus_lab':
+      return <TrigArcusLab />;
+
+    case 'trig_identity_explorer':
+      return <TrigIdentityExplorer />;
+
+    case 'trig_equation_solver_lab':
+      return <TrigEquationSolverLab />;
+
+    case 'trig_formulas_and_quiz':
+      return <TrigFormulaAndSelfTestWidget />;
   }
 }
 
@@ -702,7 +733,7 @@ export function SummaryModule({
                 {summaryTitle}
               </h3>
               <p className="text-sm sm:text-base text-slate-700 leading-relaxed mt-3 max-w-2xl">
-                {intro}
+                <RichMathText text={intro} />
               </p>
             </div>
 
@@ -765,7 +796,7 @@ export function SummaryModule({
                 {section.title}
               </h4>
               <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-                {section.lead}
+                <RichMathText text={section.lead} />
               </p>
             </div>
 
@@ -817,7 +848,7 @@ export function SummaryModule({
                         </div>
                       )}
                       <figcaption className="px-4 py-2.5 text-xs text-slate-600 border-t border-slate-200/80 leading-relaxed">
-                        {img.caption}
+                        <RichMathText text={img.caption} />
                       </figcaption>
                     </figure>
                   );
@@ -832,14 +863,22 @@ export function SummaryModule({
                   className="rounded-xl bg-slate-50/80 border border-slate-200/80 p-4"
                 >
                   <h5 className="font-display text-sm font-bold text-[#0b2545]">
-                    {kp.term}
+                    <RichMathText text={kp.term} />
                   </h5>
-                  <p className="text-sm text-slate-700 leading-relaxed mt-1">
-                    {kp.detail}
-                  </p>
+                  <div className="text-sm text-slate-700 leading-relaxed mt-1">
+                    <RichMathText text={kp.detail} />
+                  </div>
                 </div>
               ))}
             </div>
+
+            {section.workedExamples && section.workedExamples.length > 0 && (
+              <div className="space-y-4">
+                {section.workedExamples.map((example) => (
+                  <WorkedExampleCard key={example.id} example={example} />
+                ))}
+              </div>
+            )}
 
             {section.visualWidget && (
               <ChapterVisualWidget widget={section.visualWidget} />
@@ -850,7 +889,7 @@ export function SummaryModule({
                 <Lightbulb className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                 <div>
                   <strong className="font-semibold">Prüfungstipp: </strong>
-                  <span>{section.examTip}</span>
+                  <RichMathText text={section.examTip} />
                 </div>
               </div>
             )}
